@@ -1,217 +1,350 @@
-4<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Sigma-13: AI Core</title>
+    <title>Sigma-13 Core</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
     <style>
-        body { 
-            background: #050505; 
-            color: #fff; 
-            font-family: 'Courier New', monospace; 
-            margin: 0; 
-            height: 100vh; 
-            display: flex; 
-            flex-direction: column; 
-            align-items: center; 
-            justify-content: center; 
-            overflow: hidden; 
-            transition: box-shadow 0.5s;
-        }
-        
-        /* Efecto de respiración en el borde */
-        body.resonating {
-            box-shadow: inset 0 0 50px rgba(255, 255, 255, 0.3);
+        :root {
+            --bg-color: #050505;
+            --core-color: #00f3ff;
+            --ring-color: rgba(0, 243, 255, 0.3);
+            --text-color: #e0e0e0;
+            --input-bg: rgba(255, 255, 255, 0.05);
+            --glow-intensity: 0px;
         }
 
-        h2 { 
-            letter-spacing: 8px; 
-            margin: 0; 
-            text-shadow: 0 0 15px #fff; 
-            z-index: 10;
-            font-size: 1.5rem;
-        }
-        
-        .status { 
-            font-size: 0.7rem; 
-            color: #444; 
-            margin-top: 5px; 
-            letter-spacing: 3px; 
-            z-index: 10;
-        }
-        
-        input { 
-            width: 85%; 
-            max-width: 350px; 
-            padding: 12px; 
-            margin-top: 30px; 
-            background: rgba(0, 0, 0, 0.6); 
-            border: 1px solid #333; 
-            color: #fff; 
-            font-size: 14px; 
-            outline: none; 
-            z-index: 10;
-            border-radius: 4px;
-        }
-        input:focus { 
-            border-color: #aaa; 
-            background: rgba(10, 10, 10, 0.9); 
-        }
-        
-        canvas#aiCore { 
-            position: absolute; 
-            top: 0; 
-            left: 0; 
-            width: 100%; 
-            height: 100%; 
-            z-index: 1; 
-        }
-        
-        .ui-layer {
-            z-index: 10;
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Share Tech Mono', monospace;
+            overflow: hidden;
             display: flex;
             flex-direction: column;
             align-items: center;
-            width: 100%;
+            justify-content: center;
+            height: 100vh;
+            touch-action: none;
         }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .ui-layer {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            width: 90%;
+            max-width: 600px;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            letter-spacing: 4px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px var(--core-color);
+            transition: all 0.5s ease;
+        }
+
+        .status {
+            font-size: 0.8rem;
+            opacity: 0.7;
+            margin-bottom: 30px;
+            min-height: 1.2em;
+        }
+
+        .input-container {
+            position: relative;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        input[type="text"] {
+            background: var(--input-bg);
+            border: 1px solid var(--ring-color);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1rem;
+            width: 70%;
+            outline: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.1);
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--core-color);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.4);
+            width: 80%;
+        }
+
+        button {
+            background: transparent;
+            border: 1px solid var(--ring-color);
+            color: var(--core-color);
+            padding: 15px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-family: 'Orbitron', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background: rgba(0, 243, 255, 0.1);
+            box-shadow: 0 0 15px var(--core-color);
+        }
+
+        /* Efecto de parpadeo para el estado */
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        .active-state { animation: blink 1s infinite; }
+
     </style>
 </head>
 <body>
-    <canvas id="aiCore"></canvas>
+    <canvas id="sigmaCanvas"></canvas>
     
     <div class="ui-layer">
-        <h2>SIGMA-13</h2>
-        <div class="status" id="statusText">ARKHE SUSTENTO | ESCUCHANDO...</div>
-        <input type="text" id="input" placeholder="Escribe para activar la estructura..." autocomplete="off">
+        <h1 id="mainTitle">SIGMA-13</h1>
+        <div class="status" id="statusText">Esperando entrada...</div>
+        
+        <div class="input-container">
+            <input type="text" id="userInput" placeholder="Introduce comando o palabra..." autocomplete="off">
+            <button id="sendBtn">ENVIAR</button>
+        </div>
     </div>
 
     <script>
-        // --- CONFIGURACIÓN DE LA IA SIMBÓLICA ---
-        const keywords = {
-            'arkhe': { freqMod: 2.0, speed: 1.5 },
-            'sigma': { freqMod: 1.5, speed: 1.2 },
-            'vida': { freqMod: 1.2, speed: 0.8 },
-            'vacío': { freqMod: 0.5, speed: 0.3 },
-            '13': { freqMod: 3.0, speed: 2.0 }
+        // Configuración inicial
+        const config = {
+            baseFreq: 60,
+            breathSpeed: 0.002,
+            keywords: {
+                'arkhe': { freq: 120, color: '#ff00aa', label: 'PRINCIPIO PRIMARIO' },
+                'sigma': { freq: 200, color: '#00ffaa', label: 'SÍNTESIS ACTIVA' },
+                'vida': { freq: 80, color: '#ffff00', label: 'RESONANCIA BIOLÓGICA' },
+                '13': { freq: 300, color: '#ffffff', label: 'ESTADO DE GRACIA' }
+            }
         };
 
-        // --- AUDIO PROFUNDO ---
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const filter = ctx.createBiquadFilter();
-        const lfoGain = ctx.createGain();
-        const gainNode = ctx.createGain();
-        const lfo = ctx.createOscillator();
+        let state = {
+            mouseX: window.innerWidth / 2,
+            mouseY: window.innerHeight / 2,
+            targetX: window.innerWidth / 2,
+            targetY: window.innerHeight / 2,
+            time: 0,
+            currentColor: config.coreColor || '#00f3ff',
+            frequency: config.baseFreq,
+            isBreathing: true
+        };
 
-        osc.type = 'sine'; // Más suave y profundo
-        filter.type = 'lowpass';
-        filter.frequency.value = 200;
-        lfo.type = 'sine';
-        lfo.frequency.value = 0.5; // Respiración lenta
-        lfoGain.gain.value = 50;
-        gainNode.gain.value = 0.1;
+        // Elementos del DOM
+        const canvas = document.getElementById('sigmaCanvas');
+        const ctx = canvas.getContext('2d');
+        const titleEl = document.getElementById('mainTitle');
+        const statusEl = document.getElementById('statusText');
+        const inputEl = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
 
-        osc.connect(filter);
-        filter.connect(gainNode);
-        gainNode.connect(ctx.destination);
-        lfo.connect(lfoGain);
-        lfoGain.connect(filter.frequency);
+        // Audio Context
+        let audioCtx;
+        let osc;
+        let gainNode;
+        let lfo;
+        let lfoGain;
 
-        osc.start();
-        lfo.start();
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+                
+                osc = audioCtx.createOscillator();
+                gainNode = audioCtx.createGain();
+                lfo = audioCtx.createOscillator();
+                lfoGain = audioCtx.createGain();
 
-        // --- LÓGICA DEL NÚCLEO (CANVAS) ---
-        const c = document.getElementById('aiCore');
-        const cx = c.getContext('2d');
-        let w, h;
-        let t = 0;
-        let mouseX = 0, mouseY = 0;
+                osc.type = 'sine';
+                osc.frequency.value = config.baseFreq;
+                
+                lfo.type = 'sine';
+                lfo.frequency.value = 0.1;
+                lfoGain.gain.value = 10;
 
+                lfo.connect(lfoGain);
+                lfoGain.connect(osc.frequency);
+                
+                osc.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                gainNode.gain.value = 0.1;
+                osc.start();
+                lfo.start();
+            } else if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function updateAudio(freq, color) {
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, freq), now + 0.1);
+            
+            // Cambiar color CSS
+            document.documentElement.style.setProperty('--core-color', color);
+            document.documentElement.style.setProperty('--ring-color', color.replace(')', ', 0.3)').replace('rgb', 'rgba'));
+            document.documentElement.style.setProperty('--glow-intensity', '20px');
+            
+            titleEl.style.textShadow = `0 0 15px ${color}`;
+            statusEl.textContent = config.keywords[Object.keys(config.keywords).find(k => k === inputEl.value.toLowerCase())]?.label || 'Procesando...';
+            statusEl.classList.add('active-state');
+        }
+
+        // Canvas Resize
         function resize() {
-            w = c.width = window.innerWidth;
-            h = c.height = window.innerHeight;
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
         }
         window.addEventListener('resize', resize);
         resize();
 
-        // Seguimiento del mouse/touch para interactividad
-        document.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
-        document.addEventListener('touchmove', e => { mouseX = e.touches[0].clientX; mouseY = e.touches[0].clientY; });
+        // Input Handling
+        inputEl.addEventListener('focus', () => {
+            initAudio();
+            inputEl.placeholder = "Escuchando...";
+        });
 
-        function drawCore() {
-            // Fondo con rastro (efecto movimiento)
-            cx.fillStyle = 'rgba(5, 5, 5, 0.15)';
-            cx.fillRect(0, 0, w, h);
-
-            cx.save();
-            cx.translate(w/2, h/2);
-            
-            // Movimiento orgánico basado en el tiempo y la entrada
-            const inputLen = document.getElementById('input').value.length;
-            const intensity = Math.min(inputLen / 20, 1); // 0 a 1
-            
-            for (let i = 0; i < 50; i++) {
-                cx.beginPath();
-                const angle = i * 0.2 + t * (0.05 + intensity * 0.1);
-                const radius = 50 + i * 2 + Math.sin(t + i * 0.1) * 10;
-                
-                // Interacción con el puntero
-                const dx = mouseX - w/2;
-                const dy = mouseY - h/2;
-                const dist = Math.sqrt(dx*dx + dy*dy);
-                const attract = Math.max(0, (300 - dist) / 300) * 20;
-
-                const x = Math.cos(angle) * (radius + attract);
-                const y = Math.sin(angle) * (radius + attract);
-                
-                cx.strokeStyle = `rgba(255, 255, 255, ${0.1 + intensity * 0.3})`;
-                cx.lineWidth = 1;
-                cx.moveTo(x, y);
-                cx.lineTo(Math.cos(angle + 0.1) * (radius + attract), Math.sin(angle + 0.1) * (radius + attract));
-                cx.stroke();
-            }
-            cx.restore();
-            
-            t += 0.02;
-            requestAnimationFrame(drawCore);
-        }
-        drawCore();
-
-        // --- PROCESAMIENTO DE TEXTO (LA "INTELIGENCIA") ---
-        const statusEl = document.getElementById('statusText');
-        
-        document.getElementById('input').addEventListener('input', (e) => {
-            const val = e.target.value.toLowerCase();
-            const len = val.length;
-            
-            // Detectar palabras clave para modular la IA
-            let modFreq = 1;
-            let modSpeed = 1;
-            let foundKeyword = false;
-
-            for (const [key, data] of Object.entries(keywords)) {
-                if (val.includes(key)) {
-                    modFreq = data.freqMod;
-                    modSpeed = data.speed;
-                    foundKeyword = true;
-                    statusEl.innerText = `ARKHE: ${key.toUpperCase()} RECONOCIDO`;
-                    break;
-                }
-            }
-            if (!foundKeyword) statusEl.innerText = "ARKHE SUSTENTO | ESCUCHANDO...";
-
-            // Audio reactivo
-            const baseFreq = 110 + (len * 5);
-            osc.frequency.setValueAtTime(baseFreq * modFreq, ctx.currentTime);
-            filter.frequency.setValueAtTime(200 + (len * 20) * modSpeed, ctx.currentTime);
-
-            // Resonancia visual (borde brillante en múltiplos de 13)
-            if (len > 0 && len % 13 === 0) {
-                document.body.classList.add('resonating');
+        inputEl.addEventListener('input', (e) => {
+            const val = e.target.value.toLowerCase().trim();
+            if (config.keywords[val]) {
+                updateAudio(config.keywords[val].freq, config.keywords[val].color);
             } else {
-                document.body.classList.remove('resonating');
+                // Reset suave si no hay match
+                document.documentElement.style.setProperty('--core-color', '#00f3ff');
+                titleEl.style.textShadow = '0 0 10px #00f3ff';
             }
         });
+
+        sendBtn.addEventListener('click', () => {
+            if(inputEl.value.trim()) {
+                const val = inputEl.value.toLowerCase().trim();
+                if (config.keywords[val]) {
+                    updateAudio(config.keywords[val].freq, config.keywords[val].color);
+                } else {
+                    statusEl.textContent = `Entrada: "${val}" registrada.`;
+                }
+                inputEl.value = '';
+                setTimeout(() => {
+                    statusEl.textContent = 'Esperando entrada...';
+                    statusEl.classList.remove('active-state');
+                }, 2000);
+            }
+        });
+
+        // Mouse/Touch Tracking
+        function handleMove(x, y) {
+            state.targetX = x;
+            state.targetY = y;
+        }
+
+        window.addEventListener('mousemove', e => handleMove(e.clientX, e.clientY));
+        window.addEventListener('touchmove', e => {
+            e.preventDefault(); 
+            handleMove(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: false });
+
+        // Particles System
+        const particles = [];
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2;
+                this.speedX = (Math.random() - 0.5) * 0.5;
+                this.speedY = (Math.random() - 0.5) * 0.5;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+            }
+            draw() {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        for(let i=0; i<50; i++) particles.push(new Particle());
+
+        // Main Loop
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Interpolación suave del núcleo hacia el puntero
+            state.mouseX += (state.targetX - state.mouseX) * 0.1;
+            state.mouseY += (state.targetY - state.mouseY) * 0.1;
+
+            // Respiración
+            const breath = Math.sin(state.time) * 10;
+            state.time += config.breathSpeed;
+
+            // Dibujar Núcleo
+            const gradient = ctx.createRadialGradient(state.mouseX, state.mouseY, 5, state.mouseX, state.mouseY, 40 + breath);
+            gradient.addColorStop(0, getComputedStyle(document.documentElement).getPropertyValue('--core-color').trim());
+            gradient.addColorStop(1, 'transparent');
+            
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(state.mouseX, state.mouseY, 40 + breath, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Dibujar Anillos
+            ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--ring-color').trim();
+            ctx.lineWidth = 2;
+            for(let i = 1; i <= 3; i++) {
+                ctx.beginPath();
+                ctx.arc(state.mouseX, state.mouseY, (i * 30) + breath, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+
+            // Partículas
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+                // Conectar partículas cercanas al mouse
+                const dist = Math.hypot(p.x - state.mouseX, p.y - state.mouseY);
+                if(dist < 100) {
+                    ctx.strokeStyle = `rgba(0, 243, 255, ${1 - dist/100})`;
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, p.y);
+                    ctx.lineTo(state.mouseX, state.mouseY);
+                    ctx.stroke();
+                }
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        animate();
     </script>
 </body>
 </html>
