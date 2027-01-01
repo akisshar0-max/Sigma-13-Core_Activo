@@ -581,6 +581,50 @@
 
             voiceBtn.addEventListener('click', toggleVoice);
 
+            // =========================================================================
+            // 4. AUDIO ARMÓNICO EN DOS CAPAS (Eje + Armónico + LFO)
+            // =========================================================================
+            let audioCtx;
+            let baseOsc;
+            let harmonicOsc;
+            let masterGain;
+            let harmonicGain;
+            let lfo;
+            let lfoGain;
+
+            function initAudio() {
+                if (audioCtx) return;
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+
+                baseOsc = audioCtx.createOscillator();
+                harmonicOsc = audioCtx.createOscillator();
+                masterGain = audioCtx.createGain();
+                harmonicGain = audioCtx.createGain();
+                lfo = audioCtx.createOscillator();
+                lfoGain = audioCtx.createGain();
+
+                baseOsc.type = 'sine';
+                baseOsc.frequency.value = AXIS_CONFIG.baseFreq;
+
+                harmonicOsc.type = 'triangle';
+                harmonicOsc.frequency.value = AXIS_CONFIG.baseFreq * 1.5;
+
+                lfo.type = 'sine';
+                lfo.frequency.value = 0.16;
+                lfoGain.gain.value = 4;
+
+                lfo.connect(lfoGain);
+                lfoGain.connect(baseOsc.frequency);
+
+                baseOsc.connect(masterGain);
+                harmonicOsc.connect(harmonicGain);
+                harmonicGain.connect(masterGain);
+
+                harmonicGain.gain.value = 0.015;
+                masterGain.gain.value = 0.0001;
+                masterGain.connect(audioCtx.destination);
+
                 baseOsc.start();
                 harmonicOsc.start();
                 lfo.start();
@@ -951,3 +995,4 @@
     </script>
 </body>
 </html>
+
