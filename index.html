@@ -328,6 +328,7 @@
         </div>
         <div class="hud-actions">
             <button type="button" class="icon-btn" id="audioBtn" title="Activar o silenciar audio">AUDIO OFF</button>
+            <button type="button" class="icon-btn" id="voiceBtn" title="Activar o silenciar voz de respuesta">VOZ OFF</button>
             <button type="button" class="icon-btn" id="keyBtn" title="Configurar llave API de Gemini">API KEY</button>
             <button type="button" class="icon-btn" id="downloadBtn" title="Descargar este archivo HTML">DESCARGAR</button>
         </div>
@@ -427,6 +428,7 @@
                 mood: AXIS_CONFIG.baseMood,
                 isThinking: false,
                 audioEnabled: false,
+                voiceEnabled: false,
                 idleTimer: null,
                 history: []
             };
@@ -443,6 +445,7 @@
             const hudMoodEl = document.getElementById('hudMood');
             const hudModeEl = document.getElementById('hudMode');
             const audioBtn = document.getElementById('audioBtn');
+            const voiceBtn = document.getElementById('voiceBtn');
             const keyBtn = document.getElementById('keyBtn');
             const downloadBtn = document.getElementById('downloadBtn');
 
@@ -520,8 +523,9 @@
                     label.className = 'sig-tag';
                     label.textContent = 'Σ-13: ';
                 }
+                const cleanText = role === 'core' ? cleanDisplayText(text) : text;
                 wrapper.appendChild(label);
-                wrapper.appendChild(document.createTextNode(text));
+                wrapper.appendChild(document.createTextNode(cleanText));
 
                 if (metaText) {
                     const meta = document.createElement('span');
@@ -534,49 +538,48 @@
                 responseEl.scrollTop = responseEl.scrollHeight;
             }
 
+            function cleanDisplayText(text) {
+                return String(text || '').replace(/\$/g, '').trim();
+            }
+
             // =========================================================================
-            // 4. AUDIO ARMÓNICO EN DOS CAPAS (Web Audio API)
+            // 4.5. VOZ DE RESPUESTA (Web Speech API nativa del navegador)
             // =========================================================================
-            let audioCtx = null;
-            let baseOsc = null;
-            let harmonicOsc = null;
-            let masterGain = null;
-            let harmonicGain = null;
-            let lfo = null;
-            let lfoGain = null;
+            function speakResponse(text, freqHz) {
+                if (!state.voiceEnabled || !('speechSynthesis' in window)) return;
+                try {
+                    window.speechSynthesis.cancel();
+                    const cleaned = cleanDisplayText(text)
+                        .replace(/Σ-13/g, 'Sigma trece')
+                        .replace(/\*/g, '');
+                    const utterance = new SpeechSynthesisUtterance(cleaned);
+                    utterance.lang = 'es-ES';
+                    utterance.rate = 0.96;
+                    // Modulación sutil del tono según la frecuencia activa
+                    const pitchMap = { 137: 0.85, 369: 0.95, 594: 1.0, 666: 1.02, 741: 1.05, 963: 1.1, 1332: 1.12 };
+                    utterance.pitch = pitchMap[Math.round(freqHz)] || 0.98;
+                    window.speechSynthesis.speak(utterance);
+                } catch (err) {
+                    // Silenciar errores de síntesis en navegadores restringidos
+                }
+            }
 
-            function initAudio() {
-                if (audioCtx) return;
-                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-                audioCtx = new AudioContextClass();
+            function toggleVoice() {
+                if (!('speechSynthesis' in window)) {
+                    statusEl.textContent = 'Voz no disponible en este navegador.';
+                    return;
+                }
+                state.voiceEnabled = !state.voiceEnabled;
+                voiceBtn.textContent = state.voiceEnabled ? 'VOZ ON' : 'VOZ OFF';
+                voiceBtn.classList.toggle('active', state.voiceEnabled);
+                if (state.voiceEnabled) {
+                    speakResponse('Voz de Sigma-13 activada.', state.targetFreq);
+                } else {
+                    window.speechSynthesis.cancel();
+                }
+            }
 
-                baseOsc = audioCtx.createOscillator();
-                harmonicOsc = audioCtx.createOscillator();
-                lfo = audioCtx.createOscillator();
-                lfoGain = audioCtx.createGain();
-                harmonicGain = audioCtx.createGain();
-                masterGain = audioCtx.createGain();
-
-                baseOsc.type = 'sine';
-                baseOsc.frequency.value = state.targetFreq;
-
-                harmonicOsc.type = 'triangle';
-                harmonicOsc.frequency.value = state.targetFreq * 1.5;
-
-                lfo.type = 'sine';
-                lfo.frequency.value = 0.16;
-                lfoGain.gain.value = 6;
-
-                lfo.connect(lfoGain);
-                lfoGain.connect(baseOsc.frequency);
-
-                baseOsc.connect(masterGain);
-                harmonicOsc.connect(harmonicGain);
-                harmonicGain.connect(masterGain);
-                masterGain.connect(audioCtx.destination);
-
-                harmonicGain.gain.value = 0.015;
-                masterGain.gain.value = 0.045;
+            voiceBtn.addEventListener('click', toggleVoice);
 
                 baseOsc.start();
                 harmonicOsc.start();
@@ -727,6 +730,7 @@
                         result.respuesta,
                         `${Math.round(result.frecuencia)} Hz · ${result.animo} · ${apiKey ? 'GEMINI' : 'LOCAL'}`
                     );
+                    speakResponse(result.respuesta, result.frecuencia);
 
                     state.history.push({ role: 'user', text });
                     state.history.push({ role: 'model', text: result.respuesta });
