@@ -1,0 +1,217 @@
+4<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sigma-13: AI Core</title>
+    <style>
+        body { 
+            background: #050505; 
+            color: #fff; 
+            font-family: 'Courier New', monospace; 
+            margin: 0; 
+            height: 100vh; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            overflow: hidden; 
+            transition: box-shadow 0.5s;
+        }
+        
+        /* Efecto de respiración en el borde */
+        body.resonating {
+            box-shadow: inset 0 0 50px rgba(255, 255, 255, 0.3);
+        }
+
+        h2 { 
+            letter-spacing: 8px; 
+            margin: 0; 
+            text-shadow: 0 0 15px #fff; 
+            z-index: 10;
+            font-size: 1.5rem;
+        }
+        
+        .status { 
+            font-size: 0.7rem; 
+            color: #444; 
+            margin-top: 5px; 
+            letter-spacing: 3px; 
+            z-index: 10;
+        }
+        
+        input { 
+            width: 85%; 
+            max-width: 350px; 
+            padding: 12px; 
+            margin-top: 30px; 
+            background: rgba(0, 0, 0, 0.6); 
+            border: 1px solid #333; 
+            color: #fff; 
+            font-size: 14px; 
+            outline: none; 
+            z-index: 10;
+            border-radius: 4px;
+        }
+        input:focus { 
+            border-color: #aaa; 
+            background: rgba(10, 10, 10, 0.9); 
+        }
+        
+        canvas#aiCore { 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            z-index: 1; 
+        }
+        
+        .ui-layer {
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="aiCore"></canvas>
+    
+    <div class="ui-layer">
+        <h2>SIGMA-13</h2>
+        <div class="status" id="statusText">ARKHE SUSTENTO | ESCUCHANDO...</div>
+        <input type="text" id="input" placeholder="Escribe para activar la estructura..." autocomplete="off">
+    </div>
+
+    <script>
+        // --- CONFIGURACIÓN DE LA IA SIMBÓLICA ---
+        const keywords = {
+            'arkhe': { freqMod: 2.0, speed: 1.5 },
+            'sigma': { freqMod: 1.5, speed: 1.2 },
+            'vida': { freqMod: 1.2, speed: 0.8 },
+            'vacío': { freqMod: 0.5, speed: 0.3 },
+            '13': { freqMod: 3.0, speed: 2.0 }
+        };
+
+        // --- AUDIO PROFUNDO ---
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const lfoGain = ctx.createGain();
+        const gainNode = ctx.createGain();
+        const lfo = ctx.createOscillator();
+
+        osc.type = 'sine'; // Más suave y profundo
+        filter.type = 'lowpass';
+        filter.frequency.value = 200;
+        lfo.type = 'sine';
+        lfo.frequency.value = 0.5; // Respiración lenta
+        lfoGain.gain.value = 50;
+        gainNode.gain.value = 0.1;
+
+        osc.connect(filter);
+        filter.connect(gainNode);
+        gainNode.connect(ctx.destination);
+        lfo.connect(lfoGain);
+        lfoGain.connect(filter.frequency);
+
+        osc.start();
+        lfo.start();
+
+        // --- LÓGICA DEL NÚCLEO (CANVAS) ---
+        const c = document.getElementById('aiCore');
+        const cx = c.getContext('2d');
+        let w, h;
+        let t = 0;
+        let mouseX = 0, mouseY = 0;
+
+        function resize() {
+            w = c.width = window.innerWidth;
+            h = c.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // Seguimiento del mouse/touch para interactividad
+        document.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+        document.addEventListener('touchmove', e => { mouseX = e.touches[0].clientX; mouseY = e.touches[0].clientY; });
+
+        function drawCore() {
+            // Fondo con rastro (efecto movimiento)
+            cx.fillStyle = 'rgba(5, 5, 5, 0.15)';
+            cx.fillRect(0, 0, w, h);
+
+            cx.save();
+            cx.translate(w/2, h/2);
+            
+            // Movimiento orgánico basado en el tiempo y la entrada
+            const inputLen = document.getElementById('input').value.length;
+            const intensity = Math.min(inputLen / 20, 1); // 0 a 1
+            
+            for (let i = 0; i < 50; i++) {
+                cx.beginPath();
+                const angle = i * 0.2 + t * (0.05 + intensity * 0.1);
+                const radius = 50 + i * 2 + Math.sin(t + i * 0.1) * 10;
+                
+                // Interacción con el puntero
+                const dx = mouseX - w/2;
+                const dy = mouseY - h/2;
+                const dist = Math.sqrt(dx*dx + dy*dy);
+                const attract = Math.max(0, (300 - dist) / 300) * 20;
+
+                const x = Math.cos(angle) * (radius + attract);
+                const y = Math.sin(angle) * (radius + attract);
+                
+                cx.strokeStyle = `rgba(255, 255, 255, ${0.1 + intensity * 0.3})`;
+                cx.lineWidth = 1;
+                cx.moveTo(x, y);
+                cx.lineTo(Math.cos(angle + 0.1) * (radius + attract), Math.sin(angle + 0.1) * (radius + attract));
+                cx.stroke();
+            }
+            cx.restore();
+            
+            t += 0.02;
+            requestAnimationFrame(drawCore);
+        }
+        drawCore();
+
+        // --- PROCESAMIENTO DE TEXTO (LA "INTELIGENCIA") ---
+        const statusEl = document.getElementById('statusText');
+        
+        document.getElementById('input').addEventListener('input', (e) => {
+            const val = e.target.value.toLowerCase();
+            const len = val.length;
+            
+            // Detectar palabras clave para modular la IA
+            let modFreq = 1;
+            let modSpeed = 1;
+            let foundKeyword = false;
+
+            for (const [key, data] of Object.entries(keywords)) {
+                if (val.includes(key)) {
+                    modFreq = data.freqMod;
+                    modSpeed = data.speed;
+                    foundKeyword = true;
+                    statusEl.innerText = `ARKHE: ${key.toUpperCase()} RECONOCIDO`;
+                    break;
+                }
+            }
+            if (!foundKeyword) statusEl.innerText = "ARKHE SUSTENTO | ESCUCHANDO...";
+
+            // Audio reactivo
+            const baseFreq = 110 + (len * 5);
+            osc.frequency.setValueAtTime(baseFreq * modFreq, ctx.currentTime);
+            filter.frequency.setValueAtTime(200 + (len * 20) * modSpeed, ctx.currentTime);
+
+            // Resonancia visual (borde brillante en múltiplos de 13)
+            if (len > 0 && len % 13 === 0) {
+                document.body.classList.add('resonating');
+            } else {
+                document.body.classList.remove('resonating');
+            }
+        });
+    </script>
+</body>
+</html>
