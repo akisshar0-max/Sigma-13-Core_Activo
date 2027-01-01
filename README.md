@@ -24,8 +24,3 @@ El sistema se compone de tres pilares integrados en un único archivo HTML:
 3.  Escribe palabras como **"arkhe"**, **"sigma"** o **"13"** para ver cómo la estructura responde visual y auditivamente.
 4.  Mueve el dedo por la pantalla para atraer el núcleo central.
 
-### 🛠️ Tecnología
-*   Vanilla JavaScript (Sin librerías externas).
-*   Web Audio API.
-*   HTML5 Canvas.
-*   CSS3 Transiciones.
