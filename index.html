@@ -377,7 +377,7 @@
             // 1. CONFIGURACIÓN DEL EJE SIGMA-13
             // =========================================================================
             const STORAGE_KEY = 'sigma13_gemini_api_key';
-            const GEMINI_MODEL = 'gemini-2.5-flash';
+            const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
             const AXIS_CONFIG = {
                 baseFreq: 369,            // Pivote formal de Sigma-13
@@ -500,7 +500,6 @@
                     lfo.frequency.linearRampToValueAtTime(0.12 + state.targetEnergy * 0.28, now + 0.6);
                 }
 
-                // Retorno suave al eje tras silencio
                 if (state.idleTimer) clearTimeout(state.idleTimer);
                 state.idleTimer = setTimeout(() => {
                     if (!state.isThinking) {
@@ -623,7 +622,6 @@
                     }
                 }
 
-                // Heurística ligera por signos y longitud
                 if (text.includes('?')) {
                     return {
                         respuesta: 'Pregunta recibida en el eje 13. Puedes activar la llave de Gemini en API KEY para conversar con profundidad.',
@@ -652,7 +650,7 @@
             }
 
             // =========================================================================
-            // 6. ENLACE CON GEMINI (gemini-2.5-flash)
+            // 6. ENLACE CON GEMINI (gemini-3.5-flash-lite)
             // =========================================================================
             async function queryGemini(text, apiKey) {
                 const contents = state.history.slice(-AXIS_CONFIG.maxHistory).map(item => ({
@@ -762,7 +760,6 @@
                 if (e.key === 'Enter') sendMessage();
             });
 
-            // Reacción en vivo mientras se escribe palabra clave
             inputEl.addEventListener('input', (e) => {
                 const val = e.target.value.toLowerCase().trim();
                 if (KEYWORDS[val]) {
@@ -875,7 +872,6 @@
             function animate() {
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-                // Interpolación suave hacia el puntero / tacto y energía
                 state.mouseX += (state.targetX - state.mouseX) * 0.08;
                 state.mouseY += (state.targetY - state.mouseY) * 0.08;
                 state.energy += (state.targetEnergy - state.energy) * 0.04;
@@ -885,7 +881,6 @@
                 state.time += AXIS_CONFIG.breathSpeed * speedFactor;
                 const breath = Math.sin(state.time * 2.2) * (8 + state.energy * 12);
 
-                // Halo central
                 const radius = 58 + breath + state.energy * 24;
                 const grad = ctx.createRadialGradient(state.mouseX, state.mouseY, 3, state.mouseX, state.mouseY, radius);
                 grad.addColorStop(0, hexToRgba(state.coreColor, 0.55));
@@ -897,7 +892,6 @@
                 ctx.arc(state.mouseX, state.mouseY, radius, 0, Math.PI * 2);
                 ctx.fill();
 
-                // Anillos concéntricos orgánicos
                 ctx.strokeStyle = hexToRgba(state.coreColor, 0.35);
                 ctx.lineWidth = 1.4;
                 for (let i = 1; i <= 3; i++) {
@@ -906,7 +900,6 @@
                     ctx.stroke();
                 }
 
-                // 13 nodos orbitales (representación visual del Eje 13)
                 const orbitRadius = 96 + breath * 0.6 + state.energy * 28;
                 const nodes = [];
                 for (let i = 0; i < AXIS_CONFIG.orbitNodes; i++) {
@@ -921,7 +914,6 @@
                     ctx.fill();
                 }
 
-                // Enlaces geométricos sutiles entre los 13 nodos
                 ctx.strokeStyle = hexToRgba(state.coreColor, 0.12 + state.energy * 0.12);
                 ctx.lineWidth = 0.8;
                 ctx.beginPath();
@@ -932,7 +924,6 @@
                 }
                 ctx.stroke();
 
-                // Partículas y atracción gravitatoria
                 for (const p of particles) {
                     p.update();
                     p.draw();
@@ -956,5 +947,3 @@
     </script>
 </body>
 </html>
-
-
