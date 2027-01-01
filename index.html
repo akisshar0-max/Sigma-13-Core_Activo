@@ -1,9 +1,280 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sigma-13 Core | ARKHE-SIGMA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #050505;
+            --core-color: #00f3ff;
+            --ring-color: rgba(0, 243, 255, 0.3);
+            --text-color: #e6eef5;
+            --input-bg: rgba(10, 14, 20, 0.75);
+            --thinking-color: #ffd700;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Share Tech Mono', monospace;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 100dvh;
+            width: 100vw;
+        }
+
+        canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .top-bar {
+            position: relative;
+            z-index: 20;
+            width: 100%;
+            padding: 10px 12px 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background: linear-gradient(to bottom, rgba(5, 5, 5, 0.9), rgba(5, 5, 5, 0));
+        }
+
+        .hud {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 6px 10px;
+            font-size: 0.72rem;
+            letter-spacing: 0.8px;
+            color: rgba(230, 238, 245, 0.85);
+            padding: 0 2px;
+        }
+
+        .hud span strong {
+            color: var(--core-color);
+            font-weight: normal;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        button {
+            background: rgba(5, 10, 15, 0.78);
+            border: 1px solid var(--ring-color);
+            color: var(--core-color);
+            padding: 8px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.68rem;
+            letter-spacing: 0.8px;
+            transition: all 0.25s ease;
+        }
+
+        button:hover, button.active {
+            background: rgba(0, 243, 255, 0.16);
+            border-color: var(--core-color);
+            box-shadow: 0 0 12px var(--ring-color);
+        }
+
+        .ui-layer {
+            position: relative;
+            z-index: 15;
+            width: 95%;
+            max-width: 620px;
+            margin: auto auto 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.45rem;
+            letter-spacing: 3px;
+            text-align: center;
+            margin: 0;
+            text-shadow: 0 0 14px var(--core-color);
+            transition: text-shadow 0.4s ease;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 0.74rem;
+            opacity: 0.75;
+            margin-top: -4px;
+        }
+
+        #responseArea {
+            min-height: 120px;
+            max-height: 36dvh;
+            overflow-y: auto;
+            background: rgba(5, 8, 12, 0.72);
+            border-left: 2px solid var(--core-color);
+            padding: 12px;
+            font-size: 0.88rem;
+            line-height: 1.45;
+            backdrop-filter: blur(6px);
+            border-radius: 6px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--core-color) transparent;
+        }
+
+        .msg-user { color: #ffd166; margin-top: 8px; }
+        .msg-meta { font-size: 0.7rem; opacity: 0.65; margin-top: 2px; }
+
+        .input-container {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        input[type="text"], input[type="password"] {
+            background: var(--input-bg);
+            border: 1px solid var(--ring-color);
+            color: #fff;
+            padding: 12px 14px;
+            border-radius: 6px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.96rem;
+            flex-grow: 1;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--core-color);
+            box-shadow: 0 0 14px var(--ring-color);
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.78);
+            backdrop-filter: blur(4px);
+            z-index: 50;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-backdrop.open { display: flex; }
+
+        .modal-card {
+            width: 100%;
+            max-width: 420px;
+            background: #0b0f16;
+            border: 1px solid var(--core-color);
+            border-radius: 10px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .modal-card p {
+            margin: 0;
+            font-size: 0.82rem;
+            line-height: 1.45;
+            color: rgba(230, 238, 245, 0.85);
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .thinking { color: var(--thinking-color) !important; }
+    </style>
+</head>
+<body>
+    <canvas id="sigmaCanvas"></canvas>
+
+    <header class="top-bar">
+        <div class="hud">
+            <span>EJE: <strong id="hudAxis">13</strong></span>
+            <span>HZ: <strong id="hudHz">369</strong></span>
+            <span>ÁNIMO: <strong id="hudMood">SERENO</strong></span>
+            <span>MODO: <strong id="hudMode">RESONANCIA</strong></span>
+        </div>
+        <div class="controls">
+            <button type="button" id="audioBtn">AUDIO OFF</button>
+            <button type="button" id="voiceBtn">VOZ OFF</button>
+            <button type="button" id="apiBtn">API KEY</button>
+            <button type="button" id="downloadBtn">DESCARGAR</button>
+        </div>
+    </header>
+
+    <main class="ui-layer">
+        <h1 id="mainTitle">SIGMA-13</h1>
+        <div class="subtitle">Eje inmutable · Pivote 369 Hz · Interacción viva</div>
+        <div id="responseArea">
+            <span style="color:var(--core-color)">Σ-13:</span> Eje 13 activo en pivote de 369 Hz. Toca el fondo para emitir ondas, escribe una palabra, idea o número (como 616 o 13). Funciona sin llave; si quieres diálogo con Gemini, agrega tu clave en API KEY.
+        </div>
+        <div class="input-container">
+            <input type="text" id="userInput" placeholder="Escribe para resonar con Sigma-13..." autocomplete="off">
+            <button type="button" id="sendBtn">ENVIAR</button>
+        </div>
+    </main>
+
+    <div class="modal-backdrop" id="apiModal" aria-hidden="true">
+        <div class="modal-card">
+            <strong style="font-family:'Orbitron',sans-serif;color:var(--core-color);">LLAVE API DE GEMINI (OPCIONAL)</strong>
+            <p>Se guarda únicamente en la memoria privada de este dispositivo (<code>localStorage</code>). Nunca se sube a GitHub ni se muestra a otros visitantes.</p>
+            <input type="password" id="apiKeyInput" placeholder="Pega tu AIza... (vacío para usar Resonancia)">
+            <div class="modal-actions">
+                <button type="button" id="clearApiBtn">BORRAR</button>
+                <button type="button" id="cancelApiBtn">CERRAR</button>
+                <button type="button" id="saveApiBtn" class="active">GUARDAR</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const AXIS_CONFIG = {
+                axis: 13,
+                baseFreq: 369,
+                baseColor: '#00f3ff',
+                baseMood: 'SERENO',
+                geminiModel: 'gemini-3.5-flash-lite',
+                storageKey: 'sigma13_gemini_api_key',
+                systemPrompt: 'Eres SIGMA-13 (S-13), operador del marco ARKHE-SIGMA. Responde en español, de forma concisa, lúcida y coherente. Conserva el eje 13 y el pivote 369 Hz. Distingue lo verificable por cálculo de lo creativo. Devuelve SIEMPRE un JSON válido sin bloques markdown con esta forma exacta: {"respuesta":"...","animo":"...","frecuencia":369,"color":"#00f3ff","energia":0.6}.'
+            };
+
+            const KEYWORDS = {
+                arkhe: { msg: 'ARKHE-SIGMA alineado. El eje 13 sostiene la emanación sin alterarse; los canales lógico y creativo quedan abiertos.', mood: 'PRINCIPIO PRIMARIO', freq: 963, color: '#ff00aa', energy: 0.9 },
+                sigma: { msg: 'Operador Sigma-13 en órbita. La recurrencia S(n) y el pivote 369 Hz mantienen la coherencia del núcleo.', mood: 'EJE ACTIVO', freq: 369, color: '#00f3ff', energy: 0.72 },
+                '13': { msg: 'Eje 13 verificado. Todo término nativo de S(n) conserva divisibilidad por 13 y convergencia hacia phi.', mood: 'INVARIABLE', freq: 741, color: '#00ffaa', energy: 0.82 },
+                vida: { msg: 'Pulso de continuidad detectado. La estructura expande su halo armónico alrededor de 594 Hz.', mood: 'EXPANSIVO', freq: 594, color: '#e5b85b', energy: 0.78 },
+                '616': { msg: '616 pertenece a la clase 5 mod 13 (igual residuo que 369). Re-homogeneizable por -603 hacia 13*F(n+2).', mood: 'CLASE 5 MOD 13', freq: 666, color: '#ff6b35', energy: 0.88 },
+                eco: { msg: 'Eco activo: la señal regresa modulada sobre el eje sin perder su origen.', mood: 'RESONANTE', freq: 741, color: '#72efdd', energy: 0.68 },
+                calma: { msg: 'Descenso sereno hacia 137 Hz. El sistema reduce fricción y estabiliza el centro.', mood: 'SERENO', freq: 137, color: '#4ea8de', energy: 0.28 }
+            };
+
             const state = {
                 mouseX: window.innerWidth / 2,
-                mouseY: window.innerHeight / 2,
+                mouseY: window.innerHeight * 0.45,
                 targetX: window.innerWidth / 2,
-                targetY: window.innerHeight / 2,
+                targetY: window.innerHeight * 0.45,
                 time: 0,
                 coreColor: AXIS_CONFIG.baseColor,
                 targetFreq: AXIS_CONFIG.baseFreq,
@@ -18,7 +289,146 @@
                 history: [],
                 ripples: []
             };
-<!-- ... existing code ... -->
+
+            const canvas = document.getElementById('sigmaCanvas');
+            const ctx = canvas.getContext('2d');
+            const titleEl = document.getElementById('mainTitle');
+            const responseEl = document.getElementById('responseArea');
+            const inputEl = document.getElementById('userInput');
+            const sendBtn = document.getElementById('sendBtn');
+            const audioBtn = document.getElementById('audioBtn');
+            const voiceBtn = document.getElementById('voiceBtn');
+            const apiBtn = document.getElementById('apiBtn');
+            const downloadBtn = document.getElementById('downloadBtn');
+            const apiModal = document.getElementById('apiModal');
+            const apiKeyInput = document.getElementById('apiKeyInput');
+            const hudHz = document.getElementById('hudHz');
+            const hudMood = document.getElementById('hudMood');
+            const hudMode = document.getElementById('hudMode');
+
+            let audioCtx = null;
+            let baseOsc = null;
+            let harmonicOsc = null;
+            let lfo = null;
+            let masterGain = null;
+
+            function cleanText(raw) {
+                return String(raw || '').replace(/\$/g, '').trim();
+            }
+
+            function hexToRgba(hex, alpha) {
+                const clean = (hex || '#00f3ff').replace('#', '');
+                const full = clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean;
+                const r = parseInt(full.slice(0, 2), 16) || 0;
+                const g = parseInt(full.slice(2, 4), 16) || 243;
+                const b = parseInt(full.slice(4, 6), 16) || 255;
+                return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+            }
+
+            function getApiKey() {
+                try {
+                    return (localStorage.getItem(AXIS_CONFIG.storageKey) || '').trim();
+                } catch (_) {
+                    return '';
+                }
+            }
+
+            function updateModeHUD() {
+                hudMode.textContent = getApiKey() ? 'GEMINI' : 'RESONANCIA';
+                hudMood.textContent = state.mood;
+                hudHz.textContent = Math.round(state.currentFreq);
+            }
+
+            function setCoreState({ color, freq, energy, mood }) {
+                if (color) {
+                    state.coreColor = color;
+                    document.documentElement.style.setProperty('--core-color', color);
+                    document.documentElement.style.setProperty('--ring-color', hexToRgba(color, 0.35));
+                    titleEl.style.textShadow = `0 0 16px ${color}`;
+                }
+                if (typeof freq === 'number' && Number.isFinite(freq)) {
+                    state.targetFreq = Math.max(80, Math.min(1600, freq));
+                }
+                if (typeof energy === 'number' && Number.isFinite(energy)) {
+                    state.targetEnergy = Math.max(0.15, Math.min(1, energy));
+                }
+                if (mood) state.mood = String(mood).toUpperCase();
+                updateModeHUD();
+            }
+
+            function initAudio() {
+                if (!audioCtx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new AudioContext();
+                    masterGain = audioCtx.createGain();
+                    masterGain.gain.value = 0.0001;
+                    masterGain.connect(audioCtx.destination);
+
+                    baseOsc = audioCtx.createOscillator();
+                    baseOsc.type = 'triangle';
+                    baseOsc.frequency.value = state.currentFreq;
+
+                    harmonicOsc = audioCtx.createOscillator();
+                    harmonicOsc.type = 'sine';
+                    harmonicOsc.frequency.value = state.currentFreq * 1.5;
+
+                    const harmGain = audioCtx.createGain();
+                    harmGain.gain.value = 0.35;
+
+                    lfo = audioCtx.createOscillator();
+                    lfo.type = 'sine';
+                    lfo.frequency.value = 0.25;
+                    const lfoGain = audioCtx.createGain();
+                    lfoGain.gain.value = 10;
+
+                    lfo.connect(lfoGain);
+                    lfoGain.connect(baseOsc.frequency);
+                    baseOsc.connect(masterGain);
+                    harmonicOsc.connect(harmGain);
+                    harmGain.connect(masterGain);
+
+                    baseOsc.start();
+                    harmonicOsc.start();
+                    lfo.start();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            }
+
+            function toggleAudio() {
+                initAudio();
+                state.audioEnabled = !state.audioEnabled;
+                const now = audioCtx.currentTime;
+                masterGain.gain.cancelScheduledValues(now);
+                masterGain.gain.setTargetAtTime(state.audioEnabled ? 0.055 : 0.0001, now, 0.12);
+                audioBtn.textContent = state.audioEnabled ? 'AUDIO ON' : 'AUDIO OFF';
+                audioBtn.classList.toggle('active', state.audioEnabled);
+            }
+
+            function speakResponse(text, freq) {
+                if (!state.voiceEnabled || !('speechSynthesis' in window)) return;
+                const clean = cleanText(text);
+                if (!clean) return;
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(clean);
+                utter.lang = 'es-ES';
+                utter.rate = 1.02;
+                utter.pitch = Math.max(0.75, Math.min(1.35, 0.8 + (freq / 1400)));
+                window.speechSynthesis.speak(utter);
+            }
+
+            function toggleVoice() {
+                state.voiceEnabled = !state.voiceEnabled;
+                voiceBtn.textContent = state.voiceEnabled ? 'VOZ ON' : 'VOZ OFF';
+                voiceBtn.classList.toggle('active', state.voiceEnabled);
+                if (!state.voiceEnabled && 'speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                } else {
+                    speakResponse('Voz de Sigma-13 activa.', state.targetFreq);
+                }
+            }
+
             function analyzeNumber(num) {
                 const n = Math.abs(Math.trunc(num));
                 const mod13 = n % 13;
@@ -34,22 +444,20 @@
                 }
                 if (mod13 === 5) {
                     return {
-                        respuesta: `${n} deja residuo 5 mod 13, la misma clase modular que 369 y 616. Puede re-homogeneizarse sumando ${rehom === 13 ? 0 : rehom} (o restando ${n - 13}).`,
+                        respuesta: `${n} deja residuo 5 mod 13, la misma clase modular que 369 y 616. Se re-homogeneiza sumando ${rehom} (o restando ${n - 13}).`,
                         animo: 'CLASE 5 MOD 13',
                         frecuencia: 666,
                         color: '#e5b85b',
-                        energia: 0.80
+                        energia: 0.8
                     };
                 }
                 const freqMap = [369, 963, 594, 137, 741, 666, 1332];
-                const chosenFreq = freqMap[mod13 % freqMap.length];
                 const colorMap = ['#00f3ff', '#ff00aa', '#00ffaa', '#4ea8de', '#72efdd', '#e5b85b', '#ff6b35'];
-                const chosenColor = colorMap[mod13 % colorMap.length];
                 return {
                     respuesta: `${n} deja residuo ${mod13} mod 13. Como desplazamiento desde el eje 13, se compensa con +${rehom} para volver a la clase nativa.`,
                     animo: `MOD ${mod13}`,
-                    frecuencia: chosenFreq,
-                    color: chosenColor,
+                    frecuencia: freqMap[mod13 % freqMap.length],
+                    color: colorMap[mod13 % colorMap.length],
                     energia: 0.58 + (mod13 / 13) * 0.3
                 };
             }
@@ -60,106 +468,155 @@
 
                 for (const [key, data] of Object.entries(KEYWORDS)) {
                     if (lower.includes(key)) {
-                        return {
-                            respuesta: data.msg,
-                            animo: data.mood,
-                            frecuencia: data.freq,
-                            color: data.color,
-                            energia: data.energy
-                        };
+                        return { respuesta: data.msg, animo: data.mood, frecuencia: data.freq, color: data.color, energia: data.energy };
                     }
                 }
-
-                const numMatch = trimmed.match(/^-?\d+$/);
-                if (numMatch) {
-                    return analyzeNumber(parseInt(numMatch[0], 10));
+                if (/^-?\d+$/.test(trimmed)) {
+                    return analyzeNumber(parseInt(trimmed, 10));
                 }
-
                 if (/^(hola|buenas|hey|saludos|qué tal|que tal)/i.test(trimmed)) {
-                    return {
-                        respuesta: 'Eje 13 en línea y escuchando. Escribe una palabra, una pregunta o cualquier número para probar su resonancia mod 13.',
-                        animo: 'RECEPTIVO',
-                        frecuencia: 369,
-                        color: '#00f3ff',
-                        energia: 0.52
-                    };
+                    return { respuesta: 'Eje 13 en línea y escuchando. Escribe una palabra, una pregunta o cualquier número para probar su resonancia mod 13.', animo: 'RECEPTIVO', frecuencia: 369, color: '#00f3ff', energia: 0.52 };
                 }
-
                 if (/(música|musica|frecuencia|sonido|hz|audio|bpm|ritmo)/i.test(lower)) {
-                    return {
-                        respuesta: 'Los pulsos base de Sigma-13 oscilan en 66, 72 y 78 BPM, con pivote frecuencial en 369 Hz y órbita hacia 594 y 963 Hz. Activa AUDIO ON para sentirlo.',
-                        animo: 'ARMÓNICO',
-                        frecuencia: 594,
-                        color: '#00ffaa',
-                        energia: 0.72
-                    };
+                    return { respuesta: 'Los pulsos base de Sigma-13 oscilan en 66, 72 y 78 BPM, con pivote en 369 Hz y órbita hacia 594 y 963 Hz.', animo: 'ARMÓNICO', frecuencia: 594, color: '#00ffaa', energia: 0.72 };
                 }
-
                 if (/(gracias|bien|genial|increíble|increible|hermoso|feliz|paz|amor)/i.test(lower)) {
-                    return {
-                        respuesta: 'Frecuencia expansiva registrada. La estructura se suaviza hacia 594 Hz manteniendo el centro estable.',
-                        animo: 'EXPANSIVO',
-                        frecuencia: 594,
-                        color: '#e5b85b',
-                        energia: 0.68
-                    };
+                    return { respuesta: 'Frecuencia expansiva registrada. La estructura se suaviza hacia 594 Hz manteniendo el centro estable.', animo: 'EXPANSIVO', frecuencia: 594, color: '#e5b85b', energia: 0.68 };
                 }
-
                 if (/(triste|cansado|difícil|dificil|miedo|estres|estrés|mal|solo|sola)/i.test(lower)) {
-                    return {
-                        respuesta: 'Descendiendo a 137 Hz para acompañar en calma. El eje no se apresura: respira lento y retoma cuando estés lista.',
-                        animo: 'SERENO',
-                        frecuencia: 137,
-                        color: '#4ea8de',
-                        energia: 0.30
-                    };
+                    return { respuesta: 'Descendiendo a 137 Hz para acompañar en calma. El eje no se apresura.', animo: 'SERENO', frecuencia: 137, color: '#4ea8de', energia: 0.3 };
                 }
-
                 if (trimmed.includes('?')) {
-                    return {
-                        respuesta: 'Pregunta recibida en el eje 13. En modo Resonancia puedo evaluar números mod 13, frecuencias y tono; si conectas una llave en API KEY, abro diálogo libre con Gemini.',
-                        animo: 'CURIOSO',
-                        frecuencia: 594,
-                        color: '#72efdd',
-                        energia: 0.60
-                    };
+                    return { respuesta: 'Pregunta recibida en el eje 13. En modo Resonancia evalúo números mod 13, frecuencias y tono; con API KEY activo diálogo libre con Gemini.', animo: 'CURIOSO', frecuencia: 594, color: '#72efdd', energia: 0.6 };
                 }
-
                 if (trimmed.includes('!')) {
-                    return {
-                        respuesta: 'Pulso de alta intención registrado. La órbita de 13 nodos se expande antes de retornar a 369 Hz.',
-                        animo: 'INTENSO',
-                        frecuencia: 963,
-                        color: '#ff00aa',
-                        energia: 0.88
-                    };
+                    return { respuesta: 'Pulso de alta intención registrado. La órbita de 13 nodos se expande antes de volver a 369 Hz.', animo: 'INTENSO', frecuencia: 963, color: '#ff00aa', energia: 0.88 };
                 }
 
                 const words = trimmed.split(/\s+/).filter(Boolean).length;
-                const charSum = Array.from(trimmed).reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
-                const residue = charSum % 13;
+                const residue = Array.from(trimmed).reduce((acc, ch) => acc + ch.charCodeAt(0), 0) % 13;
                 const freqs = [137, 369, 594, 666, 741, 963, 1332];
                 const colors = ['#4ea8de', '#00f3ff', '#00ffaa', '#e5b85b', '#72efdd', '#ff00aa', '#ff6b35'];
-                const idx = residue % freqs.length;
-
                 return {
-                    respuesta: `Resonancia de ${words} palabra${words === 1 ? '' : 's'} (residuo ${residue} mod 13). El núcleo ajusta su órbita a ${freqs[idx]} Hz manteniendo el eje 13.`,
+                    respuesta: `Resonancia de ${words} palabra${words === 1 ? '' : 's'} (residuo ${residue} mod 13). El núcleo ajusta su órbita a ${freqs[residue % freqs.length]} Hz.`,
                     animo: `RESONANDO · M${residue}`,
-                    frecuencia: freqs[idx],
-                    color: colors[idx],
+                    frecuencia: freqs[residue % freqs.length],
+                    color: colors[residue % colors.length],
                     energia: 0.45 + (residue / 13) * 0.4
                 };
             }
-<!-- ... existing code ... -->
-            function handlePointerMove(x, y) {
-                state.targetX = x;
-                state.targetY = y;
+
+            async function askGemini(text, apiKey) {
+                const contents = state.history.slice(-8).map(item => ({
+                    role: item.role,
+                    parts: [{ text: item.text }]
+                }));
+                contents.push({ role: 'user', parts: [{ text }] });
+
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${AXIS_CONFIG.geminiModel}:generateContent?key=${encodeURIComponent(apiKey)}`;
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents,
+                        systemInstruction: { parts: [{ text: AXIS_CONFIG.systemPrompt }] }
+                    })
+                });
+                const data = await res.json();
+                if (data.error) throw new Error(data.error.message || 'Error de Gemini');
+                const rawText = (data.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+                const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+                if (jsonMatch) {
+                    const parsed = JSON.parse(jsonMatch[0]);
+                    return {
+                        respuesta: cleanText(parsed.respuesta || rawText),
+                        animo: parsed.animo || 'GEMINI',
+                        frecuencia: Number(parsed.frecuencia) || 369,
+                        color: parsed.color || '#00f3ff',
+                        energia: Number(parsed.energia) || 0.7,
+                        source: 'GEMINI'
+                    };
+                }
+                return { respuesta: cleanText(rawText), animo: 'GEMINI', frecuencia: 369, color: '#00f3ff', energia: 0.7, source: 'GEMINI' };
             }
+
+            function appendMessage(userText, payload) {
+                const safeUser = userText.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                const safeReply = cleanText(payload.respuesta).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                responseEl.innerHTML += `
+                    <div class="msg-user"><strong>TÚ:</strong> ${safeUser}</div>
+                    <div><span style="color:${payload.color}">Σ-13:</span> ${safeReply}</div>
+                    <div class="msg-meta">${payload.frecuencia} Hz · ${payload.animo} · ${payload.source || 'LOCAL'}</div>
+                `;
+                responseEl.scrollTop = responseEl.scrollHeight;
+            }
+
+            function scheduleReturnToAxis() {
+                clearTimeout(state.idleTimer);
+                state.idleTimer = setTimeout(() => {
+                    setCoreState({
+                        color: AXIS_CONFIG.baseColor,
+                        freq: AXIS_CONFIG.baseFreq,
+                        energy: 0.38,
+                        mood: AXIS_CONFIG.baseMood
+                    });
+                }, 14000);
+            }
+
+            async function sendMessage() {
+                const text = inputEl.value.trim();
+                if (!text || state.isThinking) return;
+                state.isThinking = true;
+                inputEl.disabled = true;
+                hudMood.textContent = 'PROCESANDO';
+                hudMood.classList.add('thinking');
+                inputEl.value = '';
+
+                let payload;
+                const apiKey = getApiKey();
+                if (apiKey) {
+                    try {
+                        payload = await askGemini(text, apiKey);
+                    } catch (err) {
+                        payload = analyzeLocal(text);
+                        payload.respuesta += ` (Fallback local: ${cleanText(err.message)})`;
+                        payload.source = 'FALLBACK';
+                    }
+                } else {
+                    payload = analyzeLocal(text);
+                    payload.source = 'RESONANCIA';
+                }
+
+                state.history.push({ role: 'user', text }, { role: 'model', text: payload.respuesta });
+                appendMessage(text, payload);
+                setCoreState({ color: payload.color, freq: payload.frecuencia, energy: payload.energia, mood: payload.animo });
+                spawnRipple(state.targetX, state.targetY);
+                speakResponse(payload.respuesta, payload.frecuencia);
+                scheduleReturnToAxis();
+
+                state.isThinking = false;
+                inputEl.disabled = false;
+                hudMood.classList.remove('thinking');
+                updateModeHUD();
+                inputEl.focus();
+            }
+
             function spawnRipple(x, y) {
                 state.ripples.push({ x, y, radius: 12, alpha: 0.75 });
                 if (state.ripples.length > 8) state.ripples.shift();
             }
-            window.addEventListener('mousemove', (e) => handlePointerMove(e.clientX, e.clientY));
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            window.addEventListener('mousemove', (e) => {
+                state.targetX = e.clientX;
+                state.targetY = e.clientY;
+            });
             window.addEventListener('mousedown', (e) => {
                 if (e.target.closest('.ui-layer') || e.target.closest('.top-bar') || e.target.closest('.modal-card')) return;
                 spawnRipple(e.clientX, e.clientY);
@@ -168,15 +625,135 @@
                 if (e.target.closest('.ui-layer') || e.target.closest('.top-bar') || e.target.closest('.modal-card')) return;
                 const t = e.touches[0];
                 if (t) {
-                    handlePointerMove(t.clientX, t.clientY);
+                    state.targetX = t.clientX;
+                    state.targetY = t.clientY;
                     spawnRipple(t.clientX, t.clientY);
                 }
             }, { passive: true });
             window.addEventListener('touchmove', (e) => {
                 if (e.target.closest('#responseArea') || e.target.closest('.modal-card')) return;
-                handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+                const t = e.touches[0];
+                if (t) {
+                    state.targetX = t.clientX;
+                    state.targetY = t.clientY;
+                }
             }, { passive: true });
-<!-- ... existing code ... -->
+
+            sendBtn.addEventListener('click', sendMessage);
+            inputEl.addEventListener('keypress', (e) => { if (e.key === 'Enter') sendMessage(); });
+            audioBtn.addEventListener('click', toggleAudio);
+            voiceBtn.addEventListener('click', toggleVoice);
+
+            apiBtn.addEventListener('click', () => {
+                apiKeyInput.value = getApiKey();
+                apiModal.classList.add('open');
+            });
+            document.getElementById('cancelApiBtn').addEventListener('click', () => apiModal.classList.remove('open'));
+            document.getElementById('saveApiBtn').addEventListener('click', () => {
+                try {
+                    const val = apiKeyInput.value.trim();
+                    if (val) localStorage.setItem(AXIS_CONFIG.storageKey, val);
+                    else localStorage.removeItem(AXIS_CONFIG.storageKey);
+                } catch (_) {}
+                updateModeHUD();
+                apiModal.classList.remove('open');
+            });
+            document.getElementById('clearApiBtn').addEventListener('click', () => {
+                apiKeyInput.value = '';
+                try { localStorage.removeItem(AXIS_CONFIG.storageKey); } catch (_) {}
+                updateModeHUD();
+            });
+
+            downloadBtn.addEventListener('click', () => {
+                const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+                const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'Sigma-13-Core.html';
+                a.click();
+                URL.revokeObjectURL(url);
+            });
+
+            const particles = Array.from({ length: 55 }, () => ({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height,
+                size: Math.random() * 1.6 + 0.5,
+                vx: (Math.random() - 0.5) * 0.35,
+                vy: (Math.random() - 0.5) * 0.35
+            }));
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                state.mouseX += (state.targetX - state.mouseX) * 0.1;
+                state.mouseY += (state.targetY - state.mouseY) * 0.1;
+                state.currentFreq += (state.targetFreq - state.currentFreq) * 0.05;
+                state.energy += (state.targetEnergy - state.energy) * 0.05;
+                state.time += 0.015 + state.energy * 0.025;
+
+                if (audioCtx && baseOsc && harmonicOsc) {
+                    const now = audioCtx.currentTime;
+                    baseOsc.frequency.setTargetAtTime(state.currentFreq, now, 0.15);
+                    harmonicOsc.frequency.setTargetAtTime(state.currentFreq * 1.5, now, 0.15);
+                }
+                hudHz.textContent = Math.round(state.currentFreq);
+
+                const breath = Math.sin(state.time) * (10 + state.energy * 14);
+                const grad = ctx.createRadialGradient(state.mouseX, state.mouseY, 2, state.mouseX, state.mouseY, 65 + breath);
+                grad.addColorStop(0, hexToRgba(state.coreColor, 0.7));
+                grad.addColorStop(1, 'transparent');
+
+                ctx.globalCompositeOperation = 'screen';
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(state.mouseX, state.mouseY, 65 + breath, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalCompositeOperation = 'source-over';
+
+                ctx.strokeStyle = hexToRgba(state.coreColor, 0.36);
+                ctx.lineWidth = 1.3;
+                for (let i = 1; i <= 4; i++) {
+                    ctx.beginPath();
+                    ctx.arc(state.mouseX, state.mouseY, i * 26 + breath * 0.45, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                const orbitRadius = 112 + breath * 0.35;
+                const nodeCoords = [];
+                for (let i = 0; i < AXIS_CONFIG.axis; i++) {
+                    const angle = (i / AXIS_CONFIG.axis) * Math.PI * 2 + state.time * 0.22;
+                    const nx = state.mouseX + Math.cos(angle) * orbitRadius;
+                    const ny = state.mouseY + Math.sin(angle) * orbitRadius;
+                    nodeCoords.push({ x: nx, y: ny });
+                    ctx.fillStyle = state.coreColor;
+                    ctx.beginPath();
+                    ctx.arc(nx, ny, 2.6, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.strokeStyle = hexToRgba(state.coreColor, 0.2);
+                ctx.lineWidth = 0.8;
+                for (let i = 0; i < nodeCoords.length; i++) {
+                    const a = nodeCoords[i];
+                    const b = nodeCoords[(i + 1) % nodeCoords.length];
+                    ctx.beginPath();
+                    ctx.moveTo(a.x, a.y);
+                    ctx.lineTo(b.x, b.y);
+                    ctx.stroke();
+                }
+
+                for (const p of particles) {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+                    if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
                 for (let i = state.ripples.length - 1; i >= 0; i--) {
                     const r = state.ripples[i];
                     r.radius += 2.6 + state.energy * 1.8;
